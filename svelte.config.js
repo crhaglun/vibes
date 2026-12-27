@@ -1,4 +1,4 @@
-import adapter from '@sveltejs/adapter-auto';
+import adapter from '@deno/svelte-adapter';
 
 export default {
   kit: {
