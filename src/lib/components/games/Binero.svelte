@@ -29,7 +29,7 @@
   let:board
   let:solved
   let:mistakes
-  let:setCell
+  let:update
 >
   <div class="grid" role="group" aria-label="Binero board" style="--size: {SIZE}">
     {#each board as cell, index (index)}
@@ -38,7 +38,7 @@
       <button
         aria-label={describe(index, cell, given, mistake)}
         aria-disabled={given || solved}
-        on:click={() => given || setCell(index, next(cell))}
+        on:click={() => given || update([index], next)}
       >
         <BineroTile value={cell} {given} {mistake} {solved} />
       </button>

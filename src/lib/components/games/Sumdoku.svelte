@@ -15,16 +15,39 @@
   const isGiven = (index) => cageOf[index].cells.length === 1;
   const start = cageOf.map((cage, index) => ({ value: isGiven(index) ? cage.sum : null, notes: [] }));
 
-  let selected = null;
+  // More than one cell can be selected while taking notes
+  let selected = [];
   let noting = false;
 
   const isFull = (board) => board.every(({ value }) => value !== null);
 
-  /** Entering the same digit again removes it */
-  function enter(digit, { value, notes }) {
-    if (!noting) return { value: value === digit ? null : digit, notes };
-    return { value: null, notes: notes.includes(digit) ? notes.filter((note) => note !== digit) : [...notes, digit] };
+  function toggleNoting() {
+    noting = !noting;
+    selected = selected.slice(-1);
   }
+
+  function startDrag(event) {
+    if (!noting) return;
+    selected = [];
+    drag(event);
+  }
+
+  function drag({ buttons, clientX, clientY }) {
+    if (!noting || !buttons) return;
+    // Touch events keep going to the cell where the drag began, so look up the current one
+    const cell = document.elementFromPoint(clientX, clientY)?.closest('[data-index]');
+    const index = Number(cell?.dataset.index);
+    if (cell && !isGiven(index) && !selected.includes(index)) selected = [...selected, index];
+  }
+
+  /** Entering the same digit again removes it */
+  const toggleValue = (digit) => (cell) => ({ ...cell, value: cell.value === digit ? null : digit });
+
+  /** Adds the note to all cells, or removes it from all if any of them has it */
+  const toggleNote = (digit, isNoted) => (cell) => {
+    const others = cell.notes.filter((note) => note !== digit);
+    return { ...cell, notes: isNoted ? others : [...others, digit] };
+  };
 
   function describe(index, { value, notes }, mistake) {
     const position = `Row ${Math.floor(index / SIZE) + 1}, column ${(index % SIZE) + 1}`;
@@ -43,24 +66,34 @@
   let:board
   let:solved
   let:mistakes
-  let:setCell
+  let:update
 >
-  <div class="grid" role="group" aria-label="Sumdoku board">
+  {@const empty = selected.filter((index) => board[index].value === null)}
+  {@const targets = noting ? empty : selected}
+  <div
+    class="grid"
+    class:noting
+    role="group"
+    aria-label="Sumdoku board"
+    on:pointerdown={startDrag}
+    on:pointermove={drag}
+  >
     {#each board as cell, index (index)}
       {@const cage = cageOf[index]}
       {@const given = isGiven(index)}
       {@const mistake = mistakes.has(index)}
       <button
+        data-index={index}
         aria-label={describe(index, cell, mistake)}
         aria-disabled={given || solved}
-        aria-pressed={index === selected}
-        on:click={() => given || (selected = index)}
+        aria-pressed={selected.includes(index)}
+        on:click={() => given || noting || (selected = [index])}
       >
         <SumdokuCell
           {...cell}
           sum={!given && index === cage.cells[0] ? cage.sum : null}
           edges={neighbours(index).map((neighbour) => !given && !cage.cells.includes(neighbour))}
-          selected={index === selected && !solved}
+          selected={selected.includes(index) && !solved}
           {given}
           {mistake}
           {solved}
@@ -71,11 +104,16 @@
 
   <div class="pad">
     {#each digits as digit (digit)}
-      <button disabled={selected === null || solved} on:click={() => setCell(selected, enter(digit, board[selected]))}>
+      {@const isNoted = empty.some((index) => board[index].notes.includes(digit))}
+      <button
+        disabled={!targets.length || solved}
+        aria-pressed={isNoted}
+        on:click={() => update(targets, noting ? toggleNote(digit, isNoted) : toggleValue(digit))}
+      >
         {digit}
       </button>
     {/each}
-    <button class="noting" aria-pressed={noting} on:click={() => (noting = !noting)}>
+    <button class="toggle" aria-pressed={noting} on:click={toggleNoting}>
       <span aria-hidden="true">✎</span> Notes
     </button>
   </div>
@@ -90,7 +128,13 @@
     overflow: hidden;
   }
 
+  /* Dragging selects cells instead of scrolling the page */
+  .grid.noting {
+    touch-action: none;
+  }
+
   button {
+    -webkit-user-select: none;
     user-select: none;
     /* No double-tap zoom when tapping quickly */
     touch-action: manipulation;
@@ -139,11 +183,11 @@
     cursor: default;
   }
 
-  .pad .noting {
+  .pad .toggle {
     font-size: 0.75rem;
   }
 
-  .noting[aria-pressed='true'] {
+  .pad button[aria-pressed='true'] {
     background: var(--pastel-lavender);
     color: #2d3748;
   }

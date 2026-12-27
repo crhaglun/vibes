@@ -61,8 +61,9 @@
     setBoard(next);
   }
 
-  function setCell(index, cell) {
-    if (!solved) play(board.map((current, i) => (i === index ? cell : current)));
+  /** Changes some of the cells, as one move */
+  function update(indexes, change) {
+    if (!solved) play(board.map((cell, index) => (indexes.includes(index) ? change(cell) : cell)));
   }
 
   function undo() {
@@ -82,7 +83,7 @@
   }
 </script>
 
-<slot {board} {solved} mistakes={violations.cells} {setCell} />
+<slot {board} {solved} mistakes={violations.cells} {update} />
 
 <div class="status" role="status">
   {#if solved}

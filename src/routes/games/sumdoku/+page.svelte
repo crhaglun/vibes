@@ -16,7 +16,7 @@
   </svelte:fragment>
 
   <svelte:fragment slot="controls">
-    Tap a cell and then a digit; the same digit again removes it. Turn on Notes to jot down several possible digits in a
-    cell.
+    Tap a cell and then a digit; the same digit again removes it. Turn on Notes to jot down possible digits instead, and
+    drag to select several cells at once.
   </svelte:fragment>
 </GamePage>

@@ -59,7 +59,7 @@
     position: absolute;
     inset: 36% 8% 4%;
     display: grid;
-    grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+    grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, 1fr);
     place-items: center;
     font-size: 0.45em;
   }
