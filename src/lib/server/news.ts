@@ -3,7 +3,7 @@ import { config } from '$lib/data/config.js';
 import { feeds } from '$lib/data/feeds.js';
 import type { NewsItem } from '$lib/types/index.js';
 import { cached } from './cache.js';
-import { shuffle } from './shuffle.js';
+import { shuffle } from './random.js';
 
 const parser = new Parser({ timeout: config.news.feedTimeout });
 const feedCache = new Map<string, { items: NewsItem[]; expires: number }>();

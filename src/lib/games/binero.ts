@@ -1,3 +1,5 @@
+import type { Violations } from '$lib/types/index.js';
+
 /**
  * Binero rules, shared by server and browser.
  *
@@ -8,19 +10,6 @@ export const SIZE = 10;
 export const HALF = SIZE / 2;
 
 export type Cell = 0 | 1 | null;
-
-export interface BineroPuzzle {
-  /** Calendar date the puzzle belongs to, as YYYY-MM-DD */
-  date: string;
-  givens: Cell[];
-}
-
-export interface Violations {
-  /** Indexes of all cells involved in a broken rule */
-  cells: Set<number>;
-  /** One human-readable explanation per broken rule */
-  messages: string[];
-}
 
 const indexes = Array.from({ length: SIZE }, (_, i) => i);
 const rows = indexes.map((row) => indexes.map((col) => row * SIZE + col));
@@ -76,9 +65,4 @@ export function findViolations(board: Cell[]): Violations {
   }
 
   return { cells, messages: [...messages] };
-}
-
-/** Any full board that follows the rules counts as solved. */
-export function isSolved(board: Cell[]): boolean {
-  return board.every((cell) => cell !== null) && findViolations(board).messages.length === 0;
 }

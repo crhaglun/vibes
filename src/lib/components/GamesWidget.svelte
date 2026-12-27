@@ -1,18 +1,30 @@
 <script lang="ts">
-  import BineroTile from './BineroTile.svelte';
+  import BineroTile from './games/BineroTile.svelte';
+  import SumdokuCell from './games/SumdokuCell.svelte';
 </script>
 
 <section>
-  <h2>Today's puzzle</h2>
-  <a href="/games/binero">
-    <span class="tiles" aria-hidden="true">
-      <BineroTile value={0} given />
-      <BineroTile value={1} />
-      <BineroTile value={1} given />
-      <BineroTile value={0} />
-    </span>
-    <span class="name">Binero</span>
-  </a>
+  <h2>Today's puzzles</h2>
+  <div class="games">
+    <a href="/games/binero">
+      <span class="icon tiles" aria-hidden="true">
+        <BineroTile value={0} given />
+        <BineroTile value={1} />
+        <BineroTile value={1} given />
+        <BineroTile value={0} />
+      </span>
+      <span class="name">Binero</span>
+    </a>
+    <a href="/games/sumdoku">
+      <span class="icon cells" aria-hidden="true">
+        <SumdokuCell value={2} sum={9} edges={[true, false, false, true]} />
+        <SumdokuCell value={6} edges={[true, true, true, false]} />
+        <SumdokuCell value={1} edges={[false, true, true, true]} />
+        <SumdokuCell value={8} given />
+      </span>
+      <span class="name">Sumdoku</span>
+    </a>
+  </div>
 </section>
 
 <style>
@@ -30,8 +42,14 @@
     margin-bottom: var(--spacing-md);
   }
 
+  .games {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xl);
+  }
+
   a {
-    display: inline-flex;
+    display: flex;
     flex-direction: column;
     align-items: center;
     gap: var(--spacing-sm);
@@ -43,10 +61,20 @@
     text-decoration: underline;
   }
 
-  .tiles {
+  .icon {
     display: grid;
-    grid-template-columns: repeat(2, 2rem);
+    grid-template-columns: 1fr 1fr;
+    width: 68px;
+  }
+
+  .tiles {
     gap: 4px;
+  }
+
+  .cells {
+    border: 2px solid var(--text-secondary);
+    border-radius: 8px;
+    overflow: hidden;
   }
 
   @media (max-width: 768px) {

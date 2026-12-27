@@ -17,3 +17,11 @@ export interface Weather {
   description: string;
   icon: string;
 }
+
+/** Broken rules in a game */
+export interface Violations {
+  /** Indexes of all cells involved */
+  cells: Set<number>;
+  /** One human-readable explanation per broken rule */
+  messages: string[];
+}

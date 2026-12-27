@@ -1,6 +1,6 @@
-import { config } from '$lib/data/config.js';
-import { SIZE, HALF, type BineroPuzzle, type Cell } from '$lib/games/binero.js';
-import { shuffle } from './shuffle.js';
+import { SIZE, HALF, type Cell } from '$lib/games/binero.js';
+import { daily } from './daily.js';
+import { shuffle } from './random.js';
 
 /**
  * Lines are handled as bitmasks, where bit i is the value of cell i.
@@ -9,25 +9,9 @@ import { shuffle } from './shuffle.js';
 const FULL = (1 << SIZE) - 1;
 const PATTERNS = Array.from({ length: 1 << SIZE }, (_, bits) => bits).filter(isLegalLine);
 
-let cached: BineroPuzzle | null = null;
+export const getDailyBinero = daily('binero', (random) => ({ givens: generateGivens(random) }));
 
-/**
- * Returns the puzzle of the day. The date is the only source of randomness, so
- * every server instance produces the same puzzle; the cache just saves work.
- */
-export function getDailyBinero(now = new Date()): BineroPuzzle {
-  // The "sv" locale formats dates as YYYY-MM-DD
-  const date = now.toLocaleDateString('sv', { timeZone: config.games.timeZone });
-
-  if (cached?.date !== date) {
-    cached = { date, givens: generateGivens(`binero-${date}`) };
-  }
-
-  return cached;
-}
-
-function generateGivens(seed: string): Cell[] {
-  const random = createRandom(seed);
+function generateGivens(random: () => number): Cell[] {
   const givens = generateSolution(random);
 
   // Drop every clue that can be worked out from the remaining ones
@@ -154,19 +138,4 @@ function transpose(rows: number[]): number[] {
   return Array.from({ length: SIZE }, (_, col) =>
     rows.reduce((column, row, i) => column | (((row >> col) & 1) << i), 0)
   );
-}
-
-/** Seedable replacement for Math.random: FNV-1a hash feeding a mulberry32 generator */
-function createRandom(seed: string): () => number {
-  let state = 0x811c9dc5;
-  for (const char of seed) {
-    state = Math.imul(state ^ char.charCodeAt(0), 0x01000193);
-  }
-
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }

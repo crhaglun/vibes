@@ -36,9 +36,10 @@ The presentation aims to be positive.
 
 ### Daily games
 
-[Binero](https://en.wikipedia.org/wiki/Takuzu): fill the grid with zeros and ones.
+- [Binero](https://en.wikipedia.org/wiki/Takuzu): fill the grid with zeros and ones.
+- [Sumdoku](https://en.wikipedia.org/wiki/Killer_sudoku): a sudoku with cages that show the sum of their digits.
 
-The server generates one puzzle per day, using the current date (Swedish time) as random seed. No storage is needed, and everyone gets the same puzzle. Each puzzle has exactly one solution, which can be found without guessing.
+The server generates one puzzle per game and day, using the current date (Swedish time) as random seed. No storage is needed, and everyone gets the same puzzle. Each puzzle has exactly one solution, which can be found without guessing.
 
 Rules and rendering live in the browser, and progress is saved in the browser's local storage.
 
