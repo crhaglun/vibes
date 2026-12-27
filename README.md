@@ -34,8 +34,32 @@ Repeatedly refreshing the page - or picking up a different device - will not tri
 This widget uses browser's geolocation (with IP-based fallback) to find current weather from [OpenWeatherMap](https://openweathermap.org/api).
 The presentation aims to be positive.
 
+### Daily games
+
+[Binero](https://en.wikipedia.org/wiki/Takuzu): fill the grid with zeros and ones.
+
+The server generates one puzzle per day, using the current date (Swedish time) as random seed. No storage is needed, and everyone gets the same puzzle. Each puzzle has exactly one solution, which can be found without guessing.
+
+Rules and rendering live in the browser, and progress is saved in the browser's local storage.
+
 ### A note on caching
 
 News feeds are low-cardinality data, the set of feeds do not change over time. RSS feed content is cached server-side. 
 
 Geo-coordinates are high-cardinality data, with a risk of low cache hit rate. Calls that use coordinates are cached client-side.
+
+## Running locally
+
+The app is plain SvelteKit without any Deno-specific code, so either [Node.js](https://nodejs.org/) or [Deno](https://docs.deno.com/runtime/getting_started/installation/) will do.
+
+```bash
+npm install
+cp .env.example .env
+npm run dev
+```
+
+Then open http://localhost:5173. If you prefer Deno, use `deno task dev` as the last step.
+
+Check the code with `npm run lint`, and format it with `npm run format`.
+
+`OPENWEATHER_API_KEY` has to be defined in `.env`, but can be left empty. Only the weather widget needs a real key.

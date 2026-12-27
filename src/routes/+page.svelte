@@ -1,34 +1,37 @@
 <script lang="ts">
   import QuoteDisplay from '$lib/components/QuoteDisplay.svelte';
   import SunshineWidget from '$lib/components/SunshineWidget.svelte';
+  import GamesWidget from '$lib/components/GamesWidget.svelte';
   import NewsFeed from '$lib/components/NewsFeed.svelte';
+  import { feeds } from '$lib/data/feeds.js';
 
   export let data;
 </script>
+
+<svelte:head>
+  <title>Vibes by Hglnd</title>
+</svelte:head>
 
 <div class="container">
   <main>
     <QuoteDisplay quote={data.quote} />
     <SunshineWidget />
+    <GamesWidget />
     <NewsFeed items={data.news} />
   </main>
 
-  <footer class="footer">
-    <div class="footer-content">
-      <div class="footer-links">
-        <div class="sources">
-          <p class="sources-title">News sources:</p>
-          <ul>
-            {#each data.feeds as feed (feed.name)}
-              <li><a href={feed.homepage} target="_blank" rel="noopener noreferrer">{feed.name}</a></li>
-            {/each}
-          </ul>
-        </div>
-        <div class="repo">
-          <a href="https://github.com/crhaglun/vibes" target="_blank" rel="noopener noreferrer">Source code on Github</a>
-        </div>
-      </div>
+  <footer>
+    <div>
+      <p class="sources-title">News sources:</p>
+      <ul>
+        {#each feeds as feed (feed.name)}
+          <li><a href={feed.homepage} target="_blank" rel="noopener noreferrer">{feed.name}</a></li>
+        {/each}
+      </ul>
     </div>
+    <a class="repo" href="https://github.com/crhaglun/vibes" target="_blank" rel="noopener noreferrer"
+      >Source code on Github</a
+    >
   </footer>
 </div>
 
@@ -43,79 +46,50 @@
     padding: var(--spacing-lg) 0;
   }
 
-  .footer {
-    text-align: left;
-    padding: var(--spacing-2xl) var(--spacing-md);
-    color: var(--text-secondary);
-    font-size: var(--font-size-base);
-    animation: slideUp 1s ease-out;
-    border-top: 1px solid rgba(0, 0, 0, 0.1);
-    margin-top: var(--spacing-2xl);
-  }
-
-  .footer-content {
-    max-width: 1200px;
-    margin: 0 auto;
-  }
-
-  .footer-links {
+  footer {
     display: flex;
-    gap: var(--spacing-2xl);
-    justify-content: flex-start;
     flex-wrap: wrap;
-  }
-
-  .sources {
-    text-align: left;
+    align-items: flex-start;
+    gap: var(--spacing-2xl);
+    padding: var(--spacing-2xl) var(--spacing-md);
+    margin-top: var(--spacing-2xl);
+    border-top: 1px solid rgba(0, 0, 0, 0.1);
+    color: var(--text-secondary);
+    animation: slideUp 1s ease-out;
   }
 
   .sources-title {
-    margin: 0 0 var(--spacing-sm) 0;
+    margin-bottom: var(--spacing-sm);
     font-weight: 600;
     font-size: var(--font-size-sm);
     text-transform: uppercase;
     letter-spacing: 0.5px;
   }
 
-  .sources ul {
+  ul {
     list-style: none;
-    padding: 0;
-    margin: 0;
     display: flex;
     flex-direction: column;
     gap: var(--spacing-xs);
   }
 
-  .sources a,
-  .repo a {
+  footer a {
     color: var(--text-secondary);
-    text-decoration: none;
-    transition: color 0.2s ease;
   }
 
-  .sources a:hover,
-  .repo a:hover {
+  footer a:hover {
     color: var(--text-primary);
-    text-decoration: underline;
   }
 
-  .repo a {
+  .repo {
     font-weight: 600;
   }
 
   @media (max-width: 768px) {
-    .footer {
-      padding: var(--spacing-lg) var(--spacing-md);
-    }
-
-    .footer-links {
+    footer {
       flex-direction: column;
       gap: var(--spacing-lg);
-      justify-content: flex-start;
-    }
-
-    .sources {
-      text-align: left;
+      padding: var(--spacing-lg) var(--spacing-md);
     }
   }
 </style>

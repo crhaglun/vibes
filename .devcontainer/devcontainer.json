@@ -11,10 +11,8 @@
       "extensions": [
         "denoland.vscode-deno",
         "svelte.svelte-vscode",
-        "bradlc.vscode-tailwindcss",
         "esbenp.prettier-vscode",
-        "dbaeumer.vscode-eslint",
-        "github.copilot"
+        "dbaeumer.vscode-eslint"
       ],
       "settings": {
         "deno.enable": true,

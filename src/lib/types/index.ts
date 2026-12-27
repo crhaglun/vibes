@@ -3,7 +3,7 @@ export interface NewsItem {
   link: string;
   pubDate: string;
   source: string;
-  contentSnippet?: string;
+  contentSnippet: string;
 }
 
 export interface Quote {
@@ -11,11 +11,9 @@ export interface Quote {
   author?: string;
 }
 
-export interface WeatherMoodData {
+export interface Weather {
   location: string;
   temperature: number;
-  mood: string;
   description: string;
   icon: string;
-  coordinates: { lat: number; lon: number };
 }

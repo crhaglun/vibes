@@ -5,7 +5,7 @@ export const quotes: Quote[] = [
   { text: 'Some people can be Aragorn. Everyone can be Samwise.' },
   { text: 'Up, up, down down, left right, left right, B A Start.' },
   { text: 'Up, up and away!' },
-  { text: 'It\'s dangerous to go alone! Take this.' },
+  { text: "It's dangerous to go alone! Take this." },
   { text: 'Happiness is a direction, not a place' },
   { text: 'May the Force be with you' },
   { text: 'Live long and prosper' },
@@ -29,13 +29,16 @@ export const quotes: Quote[] = [
   },
   { text: 'Every accomplishment starts with the decision to try.', author: 'John F. Kennedy' },
   { text: 'You learn more from failure than from success.' },
-  { text: 'Believe in yourself. You are braver than you believe, stronger than you seem, and smarter than you think.', author: 'A.A. Milne' },
+  {
+    text: 'Believe in yourself. You are braver than you believe, stronger than you seem, and smarter than you think.',
+    author: 'A.A. Milne'
+  },
   { text: 'Great things never came from comfort zones.' },
   { text: 'You are never too old to set another goal or to dream a new dream.', author: 'C.S. Lewis' },
   { text: 'Great success is built on great failure.' },
-  { text: 'Don\'t stop when you are tired. Stop when you are done.' },
+  { text: "Don't stop when you are tired. Stop when you are done." },
   { text: 'Do something today that your future self will thank you for.', author: 'Sean Patrick Flanery' },
   { text: 'The only person you should try to be better than is the person you were yesterday.' },
   { text: 'No act of kindness, no matter how small, is ever wasted.', author: 'Aesop' },
-  { text: 'The world is full of kind people. If you can\'t find one, be one.' }
+  { text: "The world is full of kind people. If you can't find one, be one." }
 ];

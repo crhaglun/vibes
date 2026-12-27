@@ -1,14 +1,12 @@
 <script lang="ts">
   import NewsCard from './NewsCard.svelte';
 
-  export let items = [];
+  export let items;
 </script>
 
 <div class="news-section">
   {#if items.length === 0}
-    <div class="empty">
-      <p>No news items available right now. Check back soon!</p>
-    </div>
+    <p class="empty">No news items available right now. Check back soon!</p>
   {:else}
     <div class="news-grid">
       {#each items as item (item.link)}
@@ -27,7 +25,6 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
     gap: var(--spacing-lg);
-    auto-rows: 1fr;
   }
 
   .empty {

@@ -1,172 +1,66 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { browser } from '$app/environment';
 
-  /** Component-level configuration */
-  const config = {
-    /** How long to keep weather data before refreshing */
-    cacheTtl: 60 * 60 * 1000, // 1 hour (moderately expensive, depends on API rate limits)
+  const CACHE_KEY = 'vibes_weather';
+  const CACHE_TTL = 60 * 60 * 1000;
+  const POSITION_TIMEOUT = 5000;
 
-    /** Cache key for storing weather data in sessionStorage */
-    cacheKey: 'vibes_weatherData'
-  };
+  let weather = null;
+  let failed = false;
 
-  let state = 'loading';
-  let sunshineData = null;
-  let errorMessage = '';
-
-  function loadFromCache() {
-    if (!browser) return null;
-
-    const stored = sessionStorage.getItem(config.cacheKey);
-    if (!stored) return null;
-
-    const cached = JSON.parse(stored);
-    const age = Date.now() - cached.timestamp;
-    const isExpired = age > config.cacheTtl;
-
-    if (isExpired) {
-      sessionStorage.removeItem(config.cacheKey);
-      return null;
+  onMount(async () => {
+    const cached = JSON.parse(sessionStorage.getItem(CACHE_KEY));
+    if (cached && Date.now() < cached.expires) {
+      weather = cached.weather;
+      return;
     }
 
-    return cached.sunshineData;
-  }
+    try {
+      weather = await fetchWeather(await getCoordinates());
+      sessionStorage.setItem(CACHE_KEY, JSON.stringify({ weather, expires: Date.now() + CACHE_TTL }));
+    } catch (error) {
+      console.error('[SunshineWidget] Error fetching weather:', error);
+      failed = true;
+    }
+  });
 
-  function saveToCache(data) {
-    if (!browser) return;
-
-    const cached = {
-      sunshineData: data,
-      timestamp: Date.now()
-    };
-    sessionStorage.setItem(config.cacheKey, JSON.stringify(cached));
-  }
-
-  function requestGeolocation() {
+  /** Resolves to null if the visitor declines, or does not answer in time */
+  function getCoordinates() {
     return new Promise((resolve) => {
-      if (!navigator.geolocation) {
-        console.log('[SunshineWidget] Geolocation not supported');
-        resolve(null);
-        return;
-      }
-
-      const timeout = setTimeout(() => {
-        console.log('[SunshineWidget] Geolocation request timed out');
-        resolve(null);
-      }, 5000);
-
+      // The built-in timeout does not include waiting for the visitor's permission
+      setTimeout(() => resolve(null), POSITION_TIMEOUT);
       navigator.geolocation.getCurrentPosition(
-        (position) => {
-          clearTimeout(timeout);
-          resolve({
-            lat: position.coords.latitude,
-            lon: position.coords.longitude
-          });
-        },
-        (error) => {
-          clearTimeout(timeout);
-          console.log('[SunshineWidget] Geolocation denied or error:', error.message);
-          resolve(null);
-        },
-        {
-          enableHighAccuracy: false,
-          timeout: 5000,
-          maximumAge: 0
-        }
+        ({ coords }) => resolve(coords),
+        () => resolve(null)
       );
     });
   }
 
-  async function getLocationWithFallback() {
-    const geoLocation = await requestGeolocation();
-    if (geoLocation) {
-      return geoLocation;
-    }
-
-    try {
-      const response = await fetch('/api/weather/location');
-      const data = await response.json();
-      if (data.success) {
-        return data.coordinates;
-      }
-    } catch (error) {
-      console.error('[SunshineWidget] Error getting IP location:', error);
-    }
-
-    return { lat: 59.3293, lon: 18.0686 };
+  async function fetchWeather(coordinates) {
+    // Without coordinates, the server uses the IP address instead
+    const query = coordinates ? `?lat=${coordinates.latitude}&lon=${coordinates.longitude}` : '';
+    const response = await fetch(`/api/weather${query}`);
+    if (!response.ok) throw new Error(`Weather API responded with status ${response.status}`);
+    return response.json();
   }
-
-  async function fetchWeatherMood(lat, lon) {
-    try {
-      const response = await fetch(
-        `/api/weather/sunshine?lat=${lat}&lon=${lon}`
-      );
-      const data = await response.json();
-
-      if (!data.success) {
-        throw new Error(data.error || 'Failed to fetch weather data');
-      }
-
-      const weatherInfo = {
-        location: data.location || 'Unknown location',
-        temperature: data.temperature || 0,
-        mood: data.mood || 'weather',
-        description: data.description || 'Check the weather',
-        icon: data.icon || '🌤️',
-        coordinates: data.coordinates || { lat, lon }
-      };
-
-      sunshineData = weatherInfo;
-      saveToCache(weatherInfo);
-      state = 'success';
-    } catch (error) {
-      console.error('[SunshineWidget] Error fetching weather:', error);
-      errorMessage = "We couldn't check the weather right now. Please try again!";
-      state = 'error';
-    }
-  }
-
-  onMount(async () => {
-    if (!browser) return;
-
-    const cached = loadFromCache();
-    if (cached) {
-      sunshineData = cached;
-      state = 'success';
-      return;
-    }
-
-    state = 'permission';
-    const location = await getLocationWithFallback();
-    await fetchWeatherMood(location.lat, location.lon);
-  });
 </script>
 
 <div class="sunshine-widget">
-  {#if state === 'loading' || state === 'permission'}
-    <div class="loading-state">
-      <div class="sun-icon rotating">☀️</div>
-      <p>Finding sunshine near you...</p>
-    </div>
-  {:else if state === 'error'}
-    <div class="error-state">
-      <p class="error-message">{errorMessage}</p>
-    </div>
-  {:else if state === 'success' && sunshineData}
-    <div class="success-state">
-      <div class="icon">
-        {sunshineData.icon}
-      </div>
+  {#if weather}
+    <div class="weather">
+      <div class="icon">{weather.icon}</div>
       <div class="content">
-        <h3 class="title">
-          {sunshineData.location}
-        </h3>
-        <p class="description">{sunshineData.description}</p>
-        <div class="details">
-          <span class="temperature">{sunshineData.temperature}°C</span>
-        </div>
+        <h3>{weather.location}</h3>
+        <p>{weather.description}</p>
+        <p class="temperature">{weather.temperature}°C</p>
       </div>
+    </div>
+  {:else if failed}
+    <p class="error">We couldn't check the weather right now. Please try again!</p>
+  {:else}
+    <div class="loading">
+      <div class="sun">☀️</div>
+      <p>Finding sunshine near you...</p>
     </div>
   {/if}
 </div>
@@ -177,17 +71,11 @@
     border-radius: 20px;
     padding: var(--spacing-xl);
     margin: var(--spacing-2xl) 0;
+    background: var(--bg-card);
     animation: slideUp 0.8s ease-out;
-    color: var(--text-primary);
   }
 
-  @media (prefers-color-scheme: light) {
-    .sunshine-widget {
-      background: rgba(255, 255, 255, 0.85);
-    }
-  }
-
-  .loading-state {
+  .loading {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -195,46 +83,26 @@
     text-align: center;
   }
 
-  .sun-icon {
+  .sun {
     font-size: 48px;
-    animation: pulse 2s ease-in-out infinite;
-  }
-
-  .rotating {
-    animation: rotate 4s linear infinite, pulse 2s ease-in-out infinite;
+    animation:
+      rotate 4s linear infinite,
+      pulse 2s ease-in-out infinite;
   }
 
   @keyframes rotate {
-    from {
-      transform: rotate(0deg);
-    }
     to {
       transform: rotate(360deg);
     }
   }
 
   @keyframes pulse {
-    0%,
-    100% {
-      opacity: 1;
-    }
     50% {
       opacity: 0.6;
     }
   }
 
-  @keyframes slideUp {
-    from {
-      opacity: 0;
-      transform: translateY(20px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  .success-state {
+  .weather {
     display: flex;
     align-items: center;
     gap: var(--spacing-lg);
@@ -242,49 +110,33 @@
 
   .icon {
     font-size: 64px;
-    flex-shrink: 0;
     animation: pulse 2s ease-in-out infinite;
   }
 
-  .content {
-    flex: 1;
-    text-align: left;
-  }
-
-  .title {
+  h3 {
     font-size: var(--font-size-xl);
-    color: var(--text-primary);
-    margin: 0 0 var(--spacing-sm) 0;
   }
 
-  .description {
-    font-size: var(--font-size-base);
-    color: var(--text-primary);
-    margin: 0 0 var(--spacing-sm) 0;
-    line-height: 1.5;
-  }
-
-  .details {
+  .content {
     display: flex;
-    gap: var(--spacing-md);
+    flex-direction: column;
+    gap: var(--spacing-sm);
+  }
+
+  .content p {
+    line-height: var(--line-height-normal);
+  }
+
+  .content .temperature {
     font-size: var(--font-size-sm);
     color: var(--text-secondary);
-    margin: 0;
   }
 
-  .temperature {
-    display: inline-block;
-  }
-
-  .error-state {
+  .error {
     color: var(--text-secondary);
     font-style: italic;
     text-align: center;
     padding: var(--spacing-md);
-  }
-
-  .error-message {
-    margin: 0;
   }
 
   @media (max-width: 768px) {
@@ -293,18 +145,9 @@
       margin: var(--spacing-lg) 0;
     }
 
-    .success-state {
+    .weather {
       flex-direction: column;
       text-align: center;
-      align-items: center;
-    }
-
-    .content {
-      text-align: center;
-    }
-
-    .details {
-      justify-content: center;
     }
 
     .icon {

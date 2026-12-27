@@ -11,13 +11,13 @@
   <div class="card-content">
     <h3 class="card-title">{item.title}</h3>
     {#if item.contentSnippet}
-      <p class="card-snippet">{item.contentSnippet.substring(0, config.algorithm.contentSnippetLength)}...</p>
+      <p class="card-snippet">{item.contentSnippet.substring(0, config.news.snippetLength)}...</p>
     {/if}
   </div>
   <div class="card-footer">
     <div>
       <span class="source">{item.source}</span>
-      <span class="time">{relativeTime}</span>
+      <span>{relativeTime}</span>
     </div>
     <div class="card-icon">→</div>
   </div>
@@ -34,17 +34,11 @@
     padding: var(--spacing-lg);
     gap: var(--spacing-md);
     transition: all var(--transition-base);
-    cursor: pointer;
     text-decoration: none;
-    color: inherit;
-    animation: fadeIn 0.5s ease-in-out;
+    background: var(--bg-card);
   }
 
   @media (prefers-color-scheme: light) {
-    .card {
-      background: rgba(255, 255, 255, 0.85);
-    }
-
     .card:hover {
       background: rgba(255, 255, 255, 0.95);
     }
@@ -58,14 +52,11 @@
 
   .card-content {
     flex: 1;
-    min-width: 0;
   }
 
   .card-title {
     font-size: var(--font-size-lg);
     margin-bottom: var(--spacing-sm);
-    color: var(--text-primary);
-    line-height: var(--line-height-tight);
   }
 
   .card-snippet {
@@ -82,16 +73,11 @@
     gap: var(--spacing-md);
     font-size: var(--font-size-sm);
     color: var(--text-secondary);
-    margin-top: auto;
   }
 
   .source {
     font-weight: 600;
     color: var(--pastel-blue);
-  }
-
-  .time {
-    color: var(--text-secondary);
   }
 
   .card-icon {
