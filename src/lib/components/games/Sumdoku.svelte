@@ -15,34 +15,30 @@
   const isGiven = (index) => cageOf[index].cells.length === 1;
   const start = cageOf.map((cage, index) => ({ value: isGiven(index) ? cage.sum : null, notes: [] }));
 
-  // More than one cell can be selected while taking notes
   let selected = [];
-  let noting = false;
+  let notesOn = false;
+
+  // Several cells can share notes, but not a value
+  $: noting = notesOn || selected.length > 1;
 
   const isFull = (board) => board.every(({ value }) => value !== null);
 
   function toggleNoting() {
-    noting = !noting;
-    selected = selected.slice(-1);
+    notesOn = !noting;
+    if (!notesOn) selected = selected.slice(-1);
   }
 
   function startDrag(event) {
-    if (!noting) return;
     selected = [];
     drag(event);
   }
 
   function drag({ buttons, clientX, clientY }) {
-    if (!noting || !buttons) return;
+    if (!buttons) return;
     // Touch events keep going to the cell where the drag began, so look up the current one
     const cell = document.elementFromPoint(clientX, clientY)?.closest('[data-index]');
     const index = Number(cell?.dataset.index);
     if (cell && !isGiven(index) && !selected.includes(index)) selected = [...selected, index];
-  }
-
-  /** Stops the page from scrolling in browsers where touch-action is not enough */
-  function keepStill(event) {
-    if (noting) event.preventDefault();
   }
 
   /** Entering the same digit again removes it */
@@ -77,12 +73,11 @@
   {@const targets = noting ? empty : selected}
   <div
     class="grid"
-    class:noting
     role="group"
     aria-label="Sumdoku board"
     on:pointerdown={startDrag}
     on:pointermove={drag}
-    on:touchmove|nonpassive={keepStill}
+    on:touchmove|nonpassive={(event) => event.preventDefault()}
   >
     {#each board as cell, index (index)}
       {@const cage = cageOf[index]}
@@ -93,7 +88,6 @@
         aria-label={describe(index, cell, mistake)}
         aria-disabled={given || solved}
         aria-pressed={selected.includes(index)}
-        on:click={() => given || noting || (selected = [index])}
       >
         <SumdokuCell
           {...cell}
@@ -132,10 +126,7 @@
     border: 2px solid var(--text-secondary);
     border-radius: 8px;
     overflow: hidden;
-  }
-
-  /* Dragging selects cells instead of scrolling the page */
-  .grid.noting {
+    /* Dragging selects cells instead of scrolling the page. Some browsers also need the touchmove handler. */
     touch-action: none;
   }
 
