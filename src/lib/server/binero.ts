@@ -1,4 +1,4 @@
-import { SIZE, HALF, type Cell } from '$lib/games/binero.js';
+import { SIZE, HALF, rows, columns, type Cell } from '$lib/games/binero.js';
 import { daily } from './daily.js';
 import { shuffle } from './random.js';
 
@@ -21,7 +21,7 @@ function generateGivens(random: () => number): Cell[] {
   )) {
     const value = givens[index];
     givens[index] = null;
-    if (!solve(givens)) {
+    if (!isSolvable(givens)) {
       givens[index] = value;
     }
   }
@@ -66,61 +66,39 @@ function generateSolution(random: () => number): Cell[] {
 }
 
 /**
- * Solves a puzzle the way a person would: look at one row or column at a time,
- * and fill in the cells that have the same value in every legal way to finish it.
- * Returns null when that gets stuck.
+ * Solves a puzzle the way a person would: look for a cell in a row or column
+ * where one of the values can't go, and fill in the other.
  *
  * As it never guesses, succeeding also proves that the solution is unique.
  */
-function solve(givens: Cell[]): Cell[] | null {
+function isSolvable(givens: Cell[]): boolean {
   const board = [...givens];
   let progress = true;
 
   while (progress) {
     progress = false;
-
-    for (const [lineStep, cellStep] of [
-      [SIZE, 1],
-      [1, SIZE]
-    ]) {
-      const lines = Array.from({ length: SIZE }, (_, line) => {
-        let known = 0;
-        let ones = 0;
-        for (let i = 0; i < SIZE; i++) {
-          const cell = board[line * lineStep + i * cellStep];
-          if (cell !== null) known |= 1 << i;
-          if (cell === 1) ones |= 1 << i;
+    for (const line of [...rows, ...columns]) {
+      for (const index of line.filter((index) => board[index] === null)) {
+        for (const value of [0, 1] as const) {
+          if (fits(value, index, line, board)) continue;
+          board[index] = value ? 0 : 1;
+          progress = true;
+          break;
         }
-        return { known, ones };
-      });
-
-      const completed = new Set(lines.filter((line) => line.known === FULL).map((line) => line.ones));
-
-      lines.forEach(({ known, ones }, line) => {
-        if (known === FULL) return;
-
-        let alwaysOne = FULL;
-        let everOne = 0;
-        for (const pattern of PATTERNS) {
-          if ((pattern & known) === ones && !completed.has(pattern)) {
-            alwaysOne &= pattern;
-            everOne |= pattern;
-          }
-        }
-
-        for (let i = 0; i < SIZE; i++) {
-          const bit = 1 << i;
-          if (known & bit) continue;
-          if (alwaysOne & bit || !(everOne & bit)) {
-            board[line * lineStep + i * cellStep] = alwaysOne & bit ? 1 : 0;
-            progress = true;
-          }
-        }
-      });
+      }
     }
   }
 
-  return board.includes(null) ? null : board;
+  return !board.includes(null);
+}
+
+/** Tries a value in an empty cell. If it is the last of its kind in the line, the other value must fit in the rest. */
+function fits(value: 0 | 1, index: number, line: number[], board: Cell[]): boolean {
+  let cells = line.map((other) => (other === index ? value : board[other]));
+  const count = cells.filter((cell) => cell === value).length;
+  if (count > HALF) return false;
+  if (count === HALF) cells = cells.map((cell) => cell ?? (value ? 0 : 1));
+  return !cells.some((cell, i) => cell !== null && cell === cells[i + 1] && cell === cells[i + 2]);
 }
 
 function isLegalLine(bits: number): boolean {

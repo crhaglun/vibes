@@ -12,8 +12,8 @@ export const HALF = SIZE / 2;
 export type Cell = 0 | 1 | null;
 
 const indexes = Array.from({ length: SIZE }, (_, i) => i);
-const rows = indexes.map((row) => indexes.map((col) => row * SIZE + col));
-const columns = indexes.map((col) => indexes.map((row) => row * SIZE + col));
+export const rows = indexes.map((row) => indexes.map((col) => row * SIZE + col));
+export const columns = indexes.map((col) => indexes.map((row) => row * SIZE + col));
 
 /** Finds broken rules. A move that is legal so far is not reported, even if it leads to a dead end. */
 export function findViolations(board: Cell[]): Violations {
