@@ -17,10 +17,10 @@
     </a>
     <a href="/games/sumdoku">
       <span class="icon cells" aria-hidden="true">
-        <SumdokuCell value={2} sum={9} edges={[true, false, false, true]} />
-        <SumdokuCell value={6} edges={[true, true, true, false]} />
+        <SumdokuCell value={2} sum={3} edges={[true, true, false, true]} />
+        <SumdokuCell value={6} sum={14} edges={[true, true, false, true]} />
         <SumdokuCell value={1} edges={[false, true, true, true]} />
-        <SumdokuCell value={8} given />
+        <SumdokuCell value={8} edges={[false, true, true, true]} selected />
       </span>
       <span class="name">Sumdoku</span>
     </a>

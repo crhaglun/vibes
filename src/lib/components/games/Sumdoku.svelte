@@ -11,9 +11,7 @@
     puzzle.cages.find(({ cells }) => cells.includes(index))
   );
 
-  // A cage of one cell gives away its digit
-  const isGiven = (index) => cageOf[index].cells.length === 1;
-  const start = cageOf.map((cage, index) => ({ value: isGiven(index) ? cage.sum : null, notes: [] }));
+  const start = cageOf.map(() => ({ value: null, notes: [] }));
 
   let selected = [];
   let notesOn = false;
@@ -38,7 +36,7 @@
     // Touch events keep going to the cell where the drag began, so look up the current one
     const cell = document.elementFromPoint(clientX, clientY)?.closest('[data-index]');
     const index = Number(cell?.dataset.index);
-    if (cell && !isGiven(index) && !selected.includes(index)) selected = [...selected, index];
+    if (cell && !selected.includes(index)) selected = [...selected, index];
   }
 
   /** Entering the same digit again removes it */
@@ -53,8 +51,7 @@
   function describe(index, { value, notes }, mistake) {
     const position = `Row ${Math.floor(index / SIZE) + 1}, column ${(index % SIZE) + 1}`;
     const content = value ?? (notes.length ? `notes ${notes.join(' ')}` : 'empty');
-    const cage = isGiven(index) ? 'given' : `in a ${cageOf[index].sum} cage`;
-    return `${position}: ${content}, ${cage}${mistake ? ', breaks a rule' : ''}`;
+    return `${position}: ${content}, in a ${cageOf[index].sum} cage${mistake ? ', breaks a rule' : ''}`;
   }
 </script>
 
@@ -81,20 +78,18 @@
   >
     {#each board as cell, index (index)}
       {@const cage = cageOf[index]}
-      {@const given = isGiven(index)}
       {@const mistake = mistakes.has(index)}
       <button
         data-index={index}
         aria-label={describe(index, cell, mistake)}
-        aria-disabled={given || solved}
+        aria-disabled={solved}
         aria-pressed={selected.includes(index)}
       >
         <SumdokuCell
           {...cell}
-          sum={!given && index === cage.cells[0] ? cage.sum : null}
-          edges={neighbours(index).map((neighbour) => !given && !cage.cells.includes(neighbour))}
+          sum={index === cage.cells[0] ? cage.sum : null}
+          edges={neighbours(index).map((neighbour) => !cage.cells.includes(neighbour))}
           selected={selected.includes(index) && !solved}
-          {given}
           {mistake}
           {solved}
         />

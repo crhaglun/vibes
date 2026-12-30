@@ -4,7 +4,9 @@ import { shuffle } from './random.js';
 
 type Random = () => number;
 
-const MAX_CAGE = 4;
+// Small cages are more common, as puzzles with many big ones can rarely be solved
+const CAGE_SIZES = [2, 2, 3, 4];
+const MAX_CAGE = Math.max(...CAGE_SIZES);
 const DIGITS = Array.from({ length: SIZE }, (_, i) => i + 1);
 const HOUSES = [...rows, ...columns, ...boxes];
 const HOUSE_SUM = (SIZE * (SIZE + 1)) / 2;
@@ -17,22 +19,15 @@ const SUMS = Array.from({ length: FULL + 1 }, (_, mask) =>
 
 export const getDailySumdoku = daily('sumdoku', (random) => ({ cages: generateCages(random) }));
 
-/** Splits cages until the puzzle can be solved. A cage of one cell simply gives away its digit. */
+/** Draws new puzzles until one can be solved without giving away any digits. */
 function generateCages(random: Random): Cage[] {
-  const solution = generateSolution(random);
-  const toCage = (cells: number[]): Cage => ({
-    sum: cells.reduce((sum, cell) => sum + solution[cell], 0),
-    cells: cells.sort((a, b) => a - b)
-  });
-
-  let cages = drawCages(solution, random).map(toCage);
   for (;;) {
-    const candidates = solve(cages);
-    const unsolved = cages.filter(({ cells }) => cells.length > 1 && cells.some((cell) => !isSingle(candidates[cell])));
-    if (!unsolved.length) return cages;
-
-    const [cage] = shuffle(unsolved, random);
-    cages = cages.filter((other) => other !== cage).concat(split(cage.cells, random).map(toCage));
+    const solution = generateSolution(random);
+    const cages = drawCages(solution, random).map((cells) => ({
+      sum: cells.reduce((sum, cell) => sum + solution[cell], 0),
+      cells: cells.sort((a, b) => a - b)
+    }));
+    if (cages.every(({ cells }) => cells.length > 1) && solve(cages).every(isSingle)) return cages;
   }
 }
 
@@ -57,21 +52,21 @@ function generateSolution(random: Random): number[] {
   return board;
 }
 
-/** Divides the board into random connected cages without repeated digits. */
+/** Divides the board into random connected cages without repeated digits. A few cells may end up alone. */
 function drawCages(solution: number[], random: Random): number[][] {
   const cages: number[][] = [];
   const free = new Set(solution.keys());
+  const fits = (cell: number, cage: number[]) => cage.every((other) => solution[other] !== solution[cell]);
 
   for (const start of shuffle([...free], random)) {
     if (!free.delete(start)) continue;
     const cage = [start];
-    const size = 2 + Math.floor(random() * (MAX_CAGE - 1));
+    const [size] = shuffle(CAGE_SIZES, random);
 
     while (cage.length < size) {
       const options = cage
         .flatMap(neighbours)
-        .filter((cell): cell is number => cell !== null && free.has(cell))
-        .filter((cell) => cage.every((other) => solution[other] !== solution[cell]));
+        .filter((cell): cell is number => cell !== null && free.has(cell) && fits(cell, cage));
       if (!options.length) break;
 
       const [next] = shuffle(options, random);
@@ -79,27 +74,15 @@ function drawCages(solution: number[], random: Random): number[][] {
       cage.push(next);
     }
 
-    cages.push(cage);
+    // A cell without free neighbours joins a cage next to it instead
+    const nearby = cages.find(
+      (other) => other.length < MAX_CAGE && fits(start, other) && other.flatMap(neighbours).includes(start)
+    );
+    if (cage.length === 1 && nearby) nearby.push(start);
+    else cages.push(cage);
   }
 
   return cages;
-}
-
-/** Splits off a random cell, without leaving the others disconnected. */
-function split(cells: number[], random: Random): number[][] {
-  const [single] = shuffle(
-    cells.filter((cell) => isConnected(cells.filter((other) => other !== cell))),
-    random
-  );
-  return [[single], cells.filter((cell) => cell !== single)];
-}
-
-function isConnected(cells: number[]): boolean {
-  const reached = new Set(cells.slice(0, 1));
-  for (const cell of reached) {
-    neighbours(cell).forEach((next) => next !== null && cells.includes(next) && reached.add(next));
-  }
-  return reached.size === cells.length;
 }
 
 /**

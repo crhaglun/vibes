@@ -6,7 +6,6 @@
   export let sum = null;
   /** Whether the cage ends at the top, right, bottom and left of this cell */
   export let edges = [false, false, false, false];
-  export let given = false;
   export let selected = false;
   export let mistake = false;
   export let solved = false;
@@ -14,7 +13,7 @@
   const perEdge = (edges, size) => edges.map((edge) => (edge ? size : '0')).join(' ');
 </script>
 
-<span class="cell" class:given class:selected class:mistake class:solved>
+<span class="cell" class:selected class:mistake class:solved>
   <span class="cage" style:inset={perEdge(edges, '2px')} style:border-width={perEdge(edges, '1px')} />
   {#if sum}
     <span class="sum">{sum}</span>
@@ -64,13 +63,7 @@
     font-size: 0.45em;
   }
 
-  .given {
-    background: var(--pastel-blue);
-    color: var(--ink);
-    font-weight: 700;
-  }
-
-  .solved:not(.given) {
+  .solved {
     background: var(--pastel-mint);
     color: var(--ink);
   }
